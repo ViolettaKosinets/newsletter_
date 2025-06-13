@@ -1,0 +1,56 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:16
+    env_file: ../.env
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5433:5432"
+
+  redis:
+    image: redis:6
+    env_file: ../.env
+    command: redis-server --requirepass $${REDIS_PASSWORD}
+    ports:
+      - "6380:6379"
+
+  zookeeper:
+    image: bitnami/zookeeper:3.8
+    env_file: ../.env
+    ports:
+      - "2182:2181"
+
+  kafka:
+    image: bitnami/kafka:3.4
+    env_file: ../.env
+    depends_on:
+      - zookeeper
+    ports:
+      - "9093:9092"
+
+  user_management:
+    build:
+      context: ../user_management_service
+      dockerfile: ../docker/images/user_management.Dockerfile
+    env_file: ../user_management_service/.env
+    depends_on:
+      - postgres
+      - redis
+    ports:
+      - "8001:8000"
+
+  mailer:
+    build:
+      context: ../mailer_service
+      dockerfile: ../docker/images/mailer.Dockerfile
+    env_file: ../mailer_service/.env
+    depends_on:
+      - kafka
+      - redis
+    ports:
+      - "8002:8000"
+
+volumes:
+  postgres_data:
