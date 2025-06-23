@@ -41,7 +41,7 @@ services:
     ports:
       - "8001:8000"
     volumes:
-      - ../user_management_service:/app  # Добавляем volume для hot-reload
+      - ../user_management_service:/app  
     command: python manage.py runserver 0.0.0.0:8000
 
   mailer:
