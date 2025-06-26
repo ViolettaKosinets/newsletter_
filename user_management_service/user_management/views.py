@@ -37,3 +37,12 @@ class UserInfoView(APIView):
             "first_name": user.first_name,
             "last_name": user.last_name
         }, status=status.HTTP_200_OK)
+    
+class UserIsSubscribedView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        user = request.user
+        return Response({
+            "is_subscribed": user.is_subscribed
+        }, status=status.HTTP_200_OK)
