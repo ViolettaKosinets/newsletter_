@@ -19,7 +19,7 @@ from django.conf import settings
 from django.urls import path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
-from .views import RegisterView, UserInfoView, UserIsSubscribedView
+from .views import RegisterView, UserInfoView, UserIsSubscribedView, SubscriptionToggleView
 
 
 urlpatterns = [
@@ -31,4 +31,5 @@ urlpatterns = [
     path('api/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
     path('api/user/', UserInfoView.as_view(), name='user-info'),
     path('api/user/is-subscribed/', UserIsSubscribedView.as_view(), name='is-subscribed'),
+    path('api/user/subscription/toggle/', SubscriptionToggleView.as_view(), name='subscription-toggle'),
 ]

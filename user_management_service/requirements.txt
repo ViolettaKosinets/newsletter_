@@ -10,6 +10,7 @@ gunicorn==23.0.0
 inflection==0.5.1
 jsonschema==4.24.0
 jsonschema-specifications==2025.4.1
+kafka-python==2.2.14
 packaging==25.0
 psycopg2-binary==2.9.10
 PyJWT==2.9.0
