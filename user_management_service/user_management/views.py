@@ -76,4 +76,3 @@ class SubscriptionToggleView(APIView):
                  "message": "Subscription status toggled successfully",
                  "subscription_status": user.is_subscribed
              }, status=status.HTTP_200_OK)
-         
