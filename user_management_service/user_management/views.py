@@ -3,6 +3,8 @@ from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
 from .serializers import UserSerializer
+from kafka import KafkaProducer
+import json
 
 class RegisterView(generics.CreateAPIView):
     """
@@ -37,3 +39,40 @@ class UserInfoView(APIView):
             "first_name": user.first_name,
             "last_name": user.last_name
         }, status=status.HTTP_200_OK)
+    
+class UserIsSubscribedView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        user = request.user
+        return Response({
+            "is_subscribed": user.is_subscribed
+        }, status=status.HTTP_200_OK)
+
+class SubscriptionToggleView(APIView):
+         permission_classes = [IsAuthenticated]
+
+         def post(self, request):
+             user = request.user
+             # Переключение статуса подписки
+             user.is_subscribed = not user.is_subscribed
+             user.save()
+
+             # Подготовка сообщения
+             message = {
+                 "email": user.email,
+                 "subscription_status": user.is_subscribed
+             }
+
+             # Отправка сообщения в Kafka
+             producer = KafkaProducer(
+                 bootstrap_servers='kafka:9092',
+                 value_serializer=lambda v: json.dumps(v).encode('utf-8')
+             )
+             producer.send('subscription_updates', message)
+             producer.close()
+
+             return Response({
+                 "message": "Subscription status toggled successfully",
+                 "subscription_status": user.is_subscribed
+             }, status=status.HTTP_200_OK)
