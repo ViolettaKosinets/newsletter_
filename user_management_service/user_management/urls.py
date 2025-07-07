@@ -22,6 +22,7 @@ from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 from .views import RegisterView, UserInfoView, UserIsSubscribedView, SubscriptionToggleView
 
 
+
 urlpatterns = [
     path('admin', admin.site.urls),
     path('api/docs', SpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui'),
