@@ -12,13 +12,11 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 
 from pathlib import Path
 import os
-from dotenv import load_dotenv
 
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-load_dotenv()
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
@@ -149,8 +147,8 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 
 SPECTACULAR_SETTINGS = {
-    'TITLE': 'Ваше название API',
-    'DESCRIPTION': 'Описание вашего API',
+    'TITLE': 'Newsletter API',
+    'DESCRIPTION': 'Система с микросервисной архитектурой на базе Django и FastAPI, связанных через Kafka, с базой данных Postgres и Redis в роли вспомогательного хранилища. Проект имитирует работу системы email-рассылки, где пользователь подписывается через Django API, сообщение о подписке отправляется через Kafka, FastAPI-сервис обрабатывает событие и отправляет письмо пользователю. Работа должна быть организована через docker и docker compose.',
     'VERSION': '1.0.0',
     'SERVE_INCLUDE_SCHEMA': False,
     'SWAGGER_UI_SETTINGS': {
