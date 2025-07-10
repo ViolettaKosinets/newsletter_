@@ -24,11 +24,4 @@ async def get_db():
 @app.get("/")
 async def read_root():
     return {"message": "Mailer Service"}
-
-
-# @app.get("/test_db")
-# async def test_db(db: AsyncSession = Depends(get_db)):
-#     result = await db.execute(text("SELECT NOW()"))
-#     current_time = result.scalar_one()
-#     return {"status": "ok", "result": current_time}
     
