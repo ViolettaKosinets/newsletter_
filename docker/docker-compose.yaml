@@ -46,6 +46,8 @@ services:
     command: python manage.py runserver 0.0.0.0:8000
 
   mailer:
+    volumes:
+      - ../mailer_service:/app
     build:
       context: ../mailer_service
       dockerfile: ../docker/images/mailer.Dockerfile
