@@ -3,7 +3,8 @@ from rest_framework import generics, status
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
-from .serializers import UserSerializer
+from drf_spectacular.utils import extend_schema
+from .serializers import UserSerializer, UserUpdateSerializer
 from kafka import KafkaProducer
 import json
 
@@ -29,6 +30,7 @@ class RegisterView(generics.CreateAPIView):
             "message": "User created successfully"
         }, status=status.HTTP_201_CREATED)
 
+
 class UserInfoView(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -41,6 +43,30 @@ class UserInfoView(APIView):
             "last_name": user.last_name
         }, status=status.HTTP_200_OK)
     
+
+class UserUpdateView(APIView):
+    """
+    Обновление информации о пользователе.
+    Поля:
+    - username: Логин пользователя.
+    - email: Email пользователя.
+    - first_name: Имя.
+    - last_name: Фамилия.
+    """
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(request=UserUpdateSerializer, responses=UserUpdateSerializer)
+    def patch(self, request, *args, **kwargs):
+        user = request.user
+        serializer = UserUpdateSerializer(user, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        user = serializer.save()
+        return Response({
+            "user": UserUpdateSerializer(user).data,
+            "message": "User updated successfully"
+        }, status=status.HTTP_200_OK)
+
+
 class UserIsSubscribedView(APIView):
     permission_classes = [IsAuthenticated]
 
@@ -49,6 +75,7 @@ class UserIsSubscribedView(APIView):
         return Response({
             "is_subscribed": user.is_subscribed
         }, status=status.HTTP_200_OK)
+
 
 class SubscriptionToggleView(APIView):
          permission_classes = [IsAuthenticated]
