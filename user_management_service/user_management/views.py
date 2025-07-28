@@ -1,3 +1,4 @@
+import os
 from rest_framework import generics, status
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
@@ -66,10 +67,10 @@ class SubscriptionToggleView(APIView):
 
              # Отправка сообщения в Kafka
              producer = KafkaProducer(
-                 bootstrap_servers='kafka:9092',
+                 bootstrap_servers=os.getenv('KAFKA_BOOTSTRAP_SERVERS'),
                  value_serializer=lambda v: json.dumps(v).encode('utf-8')
              )
-             producer.send('subscriptions', message)
+             producer.send(os.getenv('KAFKA_TOPIC'), message)
              producer.close()
 
              return Response({
