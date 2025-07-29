@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 from redis.asyncio import Redis
 from core.kafka.kafka_consumer import consume_kafka_messages
 from core.config.log import logger
+from core.scheduler.scheduler import init_scheduler
 
 
 # Конфигурация из переменных окружения
@@ -19,6 +20,7 @@ async def lifespan(app):
         password=REDIS_PASSWORD,
         decode_responses=True
     )
+    
     try:
         await app.redis.ping()
         logger.info("Connected to Redis")
@@ -28,7 +30,13 @@ async def lifespan(app):
 
     app.kafka_task = asyncio.create_task(consume_kafka_messages(app))
     logger.info("Kafka consumer started")
+
+    app.scheduler = init_scheduler(app)
+    logger.info("Scheduler initialized")
+
     yield
+
     app.kafka_task.cancel()
     await app.redis.close()
+    app.scheduler.shutdown()
     logger.info("Resources cleaned up")
