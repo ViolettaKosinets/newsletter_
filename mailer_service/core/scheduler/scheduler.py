@@ -51,7 +51,7 @@ def init_scheduler(app):
 
     scheduler.add_job(
         send_bulk_emails,
-        trigger=CronTrigger(hour=15, minute=46, timezone=timezone('Europe/Moscow')),
+        trigger=CronTrigger(hour=17, minute=21, timezone=timezone('Europe/Moscow')),
         args=[app],
         name="daily_email_job"
     )

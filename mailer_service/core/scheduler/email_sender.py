@@ -1,10 +1,31 @@
 import aiosmtplib
 import os
+import httpx
+from urllib.parse import quote
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from email.mime.image import MIMEImage
 from core.config.log import logger
 from core.config import Settings
+
+
+INTERNAL_TOKEN = os.getenv("INTERNAL_TOKEN")
+BASE_URL = os.getenv("USER_SERVICE_URL")
+
+
+def build_user_lookup_url(email: str) -> str:
+    encoded_email = quote(email) 
+    return f"{BASE_URL}/api/user/email/{encoded_email}"
+
+
+async def get_user_full_name(email: str) -> str:
+    url = build_user_lookup_url(email)
+    headers = {"X-Internal-Token": INTERNAL_TOKEN, "Host": "localhost"}
+    async with httpx.AsyncClient() as client:
+        response = await client.get(url, headers=headers)
+        response.raise_for_status()
+        data = response.json()
+        return data["full_name"]
 
 
 def load_email_template(body_text: str) -> str:
@@ -24,9 +45,10 @@ class EmailSender:
 
 
     async def send_email(self, recipient: str) -> bool:
+        user_full_name = await get_user_full_name(recipient)
 
         subject = "Daily Newsletter"
-        body = f"С уважением от Newsletter by Vita Kosinets к user_full_name"
+        body = f"С уважением от Newsletter by Vita Kosinets к {user_full_name}"
 
         """Отправляем письмо одному получателю"""
         msg = MIMEMultipart("related")

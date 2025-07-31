@@ -4,7 +4,10 @@ from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
 from drf_spectacular.utils import extend_schema
-from .serializers import UserSerializer, UserUpdateSerializer
+from django.shortcuts import get_object_or_404
+from .serializers import UserSerializer, UserUpdateSerializer, UserPublicSerializer
+from .models import User
+from .permission import HasInternalServiceToken
 from kafka import KafkaProducer
 import json
 
@@ -29,6 +32,15 @@ class RegisterView(generics.CreateAPIView):
             "user": UserSerializer(user, context=self.get_serializer_context()).data,
             "message": "User created successfully"
         }, status=status.HTTP_201_CREATED)
+
+
+class UserByEmailView(APIView):
+    permission_classes = [HasInternalServiceToken]
+
+    def get(self, request, email):
+        user = get_object_or_404(User, email=email)
+        serializer = UserPublicSerializer(user)
+        return Response(serializer.data, status=status.HTTP_200_OK)
 
 
 class UserInfoView(APIView):
