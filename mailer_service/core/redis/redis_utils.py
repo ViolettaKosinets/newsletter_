@@ -1,7 +1,8 @@
+import os
 from core.config.log import logger
 
 
-REDIS_KEY = "subscribed_emails"
+REDIS_KEY = os.getenv("REDIS_KEY")
 
 
 async def get_subscribed_emails(redis):
@@ -10,7 +11,7 @@ async def get_subscribed_emails(redis):
     """
     try:
         subscribed_emails = await redis.smembers(REDIS_KEY)
-        return [email.decode('utf-8') for email in subscribed_emails]
+        return list(subscribed_emails)
     except Exception as e:
         logger.error(f"Error fetching subscribed emails: {e}")
         return []

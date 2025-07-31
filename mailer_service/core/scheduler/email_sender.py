@@ -1,8 +1,17 @@
-import smtplib
+import aiosmtplib
+import os
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
+from email.mime.image import MIMEImage
 from core.config.log import logger
 from core.config import Settings
+
+
+def load_email_template(body_text: str) -> str:
+    template_path = os.path.join("newsletter", "html", "template.html")
+    with open(template_path, "r", encoding="utf-8") as f:
+        template = f.read()
+    return template.replace("{{ body }}", body_text)
 
 
 class EmailSender:
@@ -14,19 +23,42 @@ class EmailSender:
         self.sender_email = Settings.smtp_sender
 
 
-    def send_email(self, recipient: str, subject: str, body: str):
+    async def send_email(self, recipient: str) -> bool:
+
+        subject = "Daily Newsletter"
+        body = f"С уважением от Newsletter by Vita Kosinets к user_full_name"
+
         """Отправляем письмо одному получателю"""
-        msg = MIMEMultipart()
+        msg = MIMEMultipart("related")
         msg['From'] = self.sender_email
         msg['To'] = recipient
         msg['Subject'] = subject
 
-        msg.attach(MIMEText(body, 'plain'))
+        html = load_email_template(body)
+        msg_text = MIMEText(html, "html")
+
+        msg_alternative = MIMEMultipart("alternative")
+        msg_alternative.attach(msg_text)
+        msg.attach(msg_alternative)
+
+        img_path = os.path.join("newsletter", "img", "to_sent.jpg")
+        with open(img_path, "rb") as img_file:
+            img = MIMEImage(img_file.read())
+            img.add_header('Content-ID', '<inline_image>')
+            img.add_header('Content-Disposition', 'inline', filename=os.path.basename(img_path))
+            msg.attach(img)
 
         try:
-            with smtplib.SMTP_SSL(self.smtp_server, self.smtp_port) as server:
-                    server.login(self.smtp_username, self.smtp_password)
-                    server.send_message(msg)
+            async with aiosmtplib.SMTP(
+                hostname=self.smtp_server,
+                port=self.smtp_port
+            ) as server:
+                await server.login(self.smtp_username, self.smtp_password)
+                await server.send_message(msg)
+
             logger.info(f"Email sent to {recipient}")
+            return True
         except Exception as e:
             logger.error(f"Failed to send to {recipient}: {str(e)}")
+            return False
+        
