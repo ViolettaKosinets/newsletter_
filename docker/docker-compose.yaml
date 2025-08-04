@@ -64,6 +64,15 @@ services:
     ports:
       - "8002:8000"
 
+  telegram_bot:
+    volumes:
+      - ../telegram_bot_service:/app
+    build:
+      context: ../telegram_bot_service
+      dockerfile: ../docker/images/telegram_bot.Dockerfile
+    env_file: ../telegram_bot_service/.env
+    restart: unless-stopped
+
 volumes:
   postgres_data:
   redis_data:
