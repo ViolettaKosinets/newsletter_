@@ -31,8 +31,12 @@ async def lifespan(app):
     app.kafka_task = asyncio.create_task(consume_kafka_messages(app))
     logger.info("Kafka consumer started")
 
-    app.scheduler = init_scheduler(app)
-    logger.info("Scheduler initialized")
+    try:
+        app.scheduler = init_scheduler(app)
+        logger.info("Application started successfully")
+    except Exception as e:
+        logger.info(f"Failed to start application: {str(e)}")
+        raise
 
     yield
 
