@@ -12,15 +12,21 @@ class User(AbstractUser):
         choices=USER_TYPES,
         default='default',
     )
-    first_name = models.CharField(max_length=25, blank=False)
-    last_name = models.CharField(max_length=25, blank=False)
+    first_name = models.CharField(max_length=25, blank=False, null=False)
+    last_name = models.CharField(max_length=25, blank=False, null=False)
     email = models.EmailField(
         max_length=254,
         blank=False,
         unique=True,
         validators=[EmailValidator()],
     )
+    telegram_id = models.CharField(max_length=50,
+        blank=True,
+        null=True,
+        unique=True,
+    )
     is_subscribed = models.BooleanField(default=False)
+    is_active = models.BooleanField(default=False)
 
     def get_full_name(self) -> str:
         full_name = f"{self.first_name} {self.last_name}".strip()
