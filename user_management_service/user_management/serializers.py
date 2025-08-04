@@ -44,3 +44,14 @@ class UserUpdateSerializer(serializers.ModelSerializer):
         user.last_name = validated_data.get('last_name', user.last_name)
         user.save()
         return user
+    
+
+class UserPublicSerializer(serializers.ModelSerializer):
+    full_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = User
+        fields = ['full_name']
+
+    def get_full_name(self, obj):
+        return obj.get_full_name()

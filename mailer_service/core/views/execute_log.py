@@ -10,6 +10,13 @@ from utils.db_session import get_db
 router = APIRouter()
 
 
+@router.get("/execute_logs", response_model=list[ExecuteLogOut])
+async def read_execute_logs(skip: int = 0, limit: int = 100, db: AsyncSession = Depends(get_db)):
+    result = await db.execute(select(ExecuteLog).offset(skip).limit(limit))
+    logs = result.scalars().all()
+    return logs
+
+
 @router.get("/execute_logs/{log_id}", response_model=ExecuteLogOut)
 async def read_execute_log(log_id: int, db: AsyncSession = Depends(get_db)):
     result = await db.execute(select(ExecuteLog).where(ExecuteLog.id == log_id))
