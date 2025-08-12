@@ -5,13 +5,13 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
 from drf_spectacular.utils import extend_schema
 from django.shortcuts import get_object_or_404
-from .serializers import UserSerializer, UserUpdateSerializer, UserPublicSerializer
+from .serializers import UserCreateByEmailSerializer, UserCreateByTelegramSerializer, UserUpdateSerializer, UserPublicSerializer
 from .models import User
 from .permission import HasInternalServiceToken
 from kafka import KafkaProducer
 import json
 
-class RegisterView(generics.CreateAPIView):
+class RegisterByEmailView(generics.CreateAPIView):
     """
     Регистрация нового пользователя.
     Поля:
@@ -22,14 +22,36 @@ class RegisterView(generics.CreateAPIView):
     - first_name: Имя.
     - last_name: Фамилия.
     """
-    serializer_class = UserSerializer
+    serializer_class = UserCreateByEmailSerializer
 
     def post(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
         return Response({
-            "user": UserSerializer(user, context=self.get_serializer_context()).data,
+            "user": UserCreateByEmailSerializer(user, context=self.get_serializer_context()).data,
+            "message": "User created successfully"
+        }, status=status.HTTP_201_CREATED)
+    
+
+class RegisterByTelegramView(generics.CreateAPIView):
+    permission_classes = [HasInternalServiceToken]
+    """
+    Регистрация нового пользователя через Telegram.
+    Поля:
+    - username: Логин пользователя.
+    - telegram_id: ID пользователя в Telegram.
+    - first_name: Имя.
+    - last_name: Фамилия.
+    """
+    serializer_class = UserCreateByTelegramSerializer
+
+    def post(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = serializer.save()
+        return Response({
+            "user": UserCreateByTelegramSerializer(user, context=self.get_serializer_context()).data,
             "message": "User created successfully"
         }, status=status.HTTP_201_CREATED)
 

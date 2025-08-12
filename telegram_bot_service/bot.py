@@ -3,12 +3,14 @@ from aiogram import Bot, Dispatcher
 
 from config.config import BOT_TOKEN
 from handler.start import router as start_router
+from handler.auth import router as auth_router
 
 
 async def main():
     bot = Bot(token=BOT_TOKEN)
     dp = Dispatcher()
     dp.include_router(start_router)
+    dp.include_router(auth_router)
 
     await dp.start_polling(bot)
     
