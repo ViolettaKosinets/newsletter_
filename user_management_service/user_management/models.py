@@ -1,3 +1,4 @@
+import uuid
 from django.contrib.auth.models import AbstractUser
 from django.db import models
 from django.core.validators import EmailValidator
@@ -15,7 +16,7 @@ class User(AbstractUser):
     )
 
     first_name = models.CharField(max_length=25, blank=False, null=False)
-    last_name = models.CharField(max_length=25)
+    last_name = models.CharField(max_length=25, blank=True, null=True)
 
     email = models.EmailField(
         max_length=254,
@@ -24,6 +25,12 @@ class User(AbstractUser):
         unique=True,
         validators=[EmailValidator()],
     )
+    email_verification_code = models.UUIDField(
+        default=uuid.uuid4,
+        blank=True,
+        null=True,
+        unique=True
+    )
 
     telegram_id = models.CharField(
         max_length=50,
@@ -31,6 +38,7 @@ class User(AbstractUser):
         null=True,
         unique=True,
     )
+    is_active = models.BooleanField(default=True)
     is_active_tg = models.BooleanField(default=False)
 
     is_email_available = models.BooleanField(default=False)

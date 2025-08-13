@@ -19,8 +19,17 @@ from django.conf import settings
 from django.urls import path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
-from .views import RegisterByEmailView, RegisterByTelegramView, UserByEmailView, UserInfoView, UserUpdateView, UserIsSubscribedView, SubscriptionToggleView
-
+from .views import (
+    RegisterByEmailView, 
+    RegisterByTelegramView, 
+    UserChangePasswordView,
+    GetUserByEmailView, 
+    UserInfoView, 
+    UserUpdateView, 
+    UserIsSubscribedView, 
+    SubscriptionToggleView, 
+    RequestEmailVerificationView
+)
 
 
 urlpatterns = [
@@ -29,9 +38,10 @@ urlpatterns = [
     path('api/schema/', SpectacularAPIView.as_view(), name='schema'),
     path('api/register', RegisterByEmailView.as_view(), name='register_by_email'),
     path('api/register/telegram', RegisterByTelegramView.as_view(), name='register_by_telegram'),
+    path('api/change_password', UserChangePasswordView.as_view(), name='change_password'),
     path('api/token', TokenObtainPairView.as_view(), name='token_obtain_pair'),
     path('api/token/refresh', TokenRefreshView.as_view(), name='token_refresh'),
-    path('api/user/email/<str:email>', UserByEmailView.as_view(), name='user_by_email'),
+    path('api/user/email/<str:email>', GetUserByEmailView.as_view(), name='user_by_email'),
     path('api/user/', UserInfoView.as_view(), name='user_info'),
     path('api/user/update', UserUpdateView.as_view(), name='user_update'),
     path('api/user/is_subscribed', UserIsSubscribedView.as_view(), name='is_subscribed'),

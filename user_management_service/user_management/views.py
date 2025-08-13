@@ -4,14 +4,39 @@ from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
 from drf_spectacular.utils import extend_schema
-from django.shortcuts import get_object_or_404
-from .serializers import UserCreateByEmailSerializer, UserCreateByTelegramSerializer, UserUpdateSerializer, UserPublicSerializer
+from .serializers import (
+    UserCreateByEmailSerializer, 
+    UserCreateByTelegramSerializer,  
+    UserFullNameSerializer,
+    UserEmailSerializer, 
+    UserInfoSerializer, 
+    UserUpdateSerializer, 
+    UserSubscriptionSerializer,
+    UserChangePasswordSerializer
+)
 from .models import User
 from .permission import HasInternalServiceToken
 from kafka import KafkaProducer
 import json
 
-class RegisterByEmailView(generics.CreateAPIView):
+
+class BaseRegisterView(generics.CreateAPIView):
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        self.perform_create(serializer)
+        return Response(
+            UserInfoSerializer(serializer.instance).data,
+            status=status.HTTP_201_CREATED
+        )
+    
+
+class UserObjectMixin:
+    def get_object(self):
+        return self.request.user
+    
+
+class RegisterByEmailView(BaseRegisterView):
     """
     Регистрация нового пользователя.
     Поля:
@@ -23,18 +48,9 @@ class RegisterByEmailView(generics.CreateAPIView):
     - last_name: Фамилия.
     """
     serializer_class = UserCreateByEmailSerializer
-
-    def post(self, request, *args, **kwargs):
-        serializer = self.get_serializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        user = serializer.save()
-        return Response({
-            "user": UserCreateByEmailSerializer(user, context=self.get_serializer_context()).data,
-            "message": "User created successfully"
-        }, status=status.HTTP_201_CREATED)
     
 
-class RegisterByTelegramView(generics.CreateAPIView):
+class RegisterByTelegramView(BaseRegisterView):
     permission_classes = [HasInternalServiceToken]
     """
     Регистрация нового пользователя через Telegram.
@@ -46,95 +62,88 @@ class RegisterByTelegramView(generics.CreateAPIView):
     """
     serializer_class = UserCreateByTelegramSerializer
 
-    def post(self, request, *args, **kwargs):
-        serializer = self.get_serializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        user = serializer.save()
-        return Response({
-            "user": UserCreateByTelegramSerializer(user, context=self.get_serializer_context()).data,
-            "message": "User created successfully"
-        }, status=status.HTTP_201_CREATED)
 
-
-class UserByEmailView(APIView):
+class GetUserByEmailView(generics.RetrieveAPIView):
     permission_classes = [HasInternalServiceToken]
-
-    def get(self, request, email):
-        user = get_object_or_404(User, email=email)
-        serializer = UserPublicSerializer(user)
-        return Response(serializer.data, status=status.HTTP_200_OK)
+    serializer_class = UserFullNameSerializer
+    queryset = User.objects.all()
+    lookup_field = 'email'
 
 
-class UserInfoView(APIView):
+class UserInfoView(UserObjectMixin, generics.RetrieveAPIView):
     permission_classes = [IsAuthenticated]
-
-    def get(self, request):
-        user = request.user
-        return Response({
-            "username": user.username,
-            "email": user.email,
-            "first_name": user.first_name,
-            "last_name": user.last_name
-        }, status=status.HTTP_200_OK)
+    serializer_class = UserInfoSerializer
     
 
-class UserUpdateView(APIView):
+class UserUpdateView(UserObjectMixin, generics.UpdateAPIView):
     """
     Обновление информации о пользователе.
     Поля:
     - username: Логин пользователя.
-    - email: Email пользователя.
     - first_name: Имя.
     - last_name: Фамилия.
     """
+    serializer_class = UserUpdateSerializer
     permission_classes = [IsAuthenticated]
 
-    @extend_schema(request=UserUpdateSerializer, responses=UserUpdateSerializer)
-    def patch(self, request, *args, **kwargs):
-        user = request.user
-        serializer = UserUpdateSerializer(user, data=request.data, partial=True)
-        serializer.is_valid(raise_exception=True)
-        user = serializer.save()
-        return Response({
-            "user": UserUpdateSerializer(user).data,
-            "message": "User updated successfully"
-        }, status=status.HTTP_200_OK)
 
-
-class UserIsSubscribedView(APIView):
+class UserIsSubscribedView(UserObjectMixin, generics.RetrieveAPIView):
+    """
+    Просмотр текущего статуса подписки пользователя
+    """
+    serializer_class = UserSubscriptionSerializer
     permission_classes = [IsAuthenticated]
-
-    def get(self, request):
-        user = request.user
-        return Response({
-            "is_subscribed": user.is_subscribed
-        }, status=status.HTTP_200_OK)
 
 
 class SubscriptionToggleView(APIView):
-         permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated]
 
-         def post(self, request):
-             user = request.user
-             # Переключение статуса подписки
-             user.is_subscribed = not user.is_subscribed
-             user.save()
+    def post(self, request):
+        user = request.user
+        # Переключение статуса подписки
+        user.is_subscribed = not user.is_subscribed
+        user.save()
 
-             # Подготовка сообщения
-             message = {
-                 "email": user.email,
-                 "subscription_status": user.is_subscribed
-             }
+        # Подготовка сообщения
+        message = {
+            "email": user.email,
+            "subscription_status": user.is_subscribed
+        }
 
-             # Отправка сообщения в Kafka
-             producer = KafkaProducer(
-                 bootstrap_servers=os.getenv('KAFKA_BOOTSTRAP_SERVERS'),
-                 value_serializer=lambda v: json.dumps(v).encode('utf-8')
-             )
-             producer.send(os.getenv('KAFKA_TOPIC'), message)
-             producer.close()
+        # Отправка сообщения в Kafka
+        producer = KafkaProducer(
+            bootstrap_servers=os.getenv('KAFKA_BOOTSTRAP_SERVERS'),
+            value_serializer=lambda v: json.dumps(v).encode('utf-8')
+        )
+        producer.send(os.getenv('KAFKA_TOPIC'), message)
+        producer.close()
 
-             return Response({
-                 "message": "Subscription status toggled successfully",
-                 "subscription_status": user.is_subscribed
-             }, status=status.HTTP_200_OK)
+        return Response({
+            "message": "Subscription status toggled successfully",
+            "subscription_status": user.is_subscribed
+        }, status=status.HTTP_200_OK)
+    
+
+class UserChangePasswordView(APIView):
+    serializer_class = UserChangePasswordSerializer
+
+
+    def patch(self, request):
+        serializer = self.serializer_class(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response({"message": "Password changed successfully"}, status=status.HTTP_200_OK)
+
+
+class RequestEmailVerificationView(generics.GenericAPIView):
+    serializer_class = UserEmailSerializer
+
+    def post(self, request):
+        email = request.data['email']
+        user = User.objects.get(email=email)
+
+        user.email_verification_code = uuid.uuid4()
+        user.save()
+        
+        # В ответ отправляем данные в mailer_service
+        return Response({"user_id": user.id, "email": user.email, "verification_code": str(user.email_verification_code)})
