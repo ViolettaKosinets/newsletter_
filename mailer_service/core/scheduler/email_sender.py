@@ -28,9 +28,8 @@ async def get_user_full_name(email: str) -> str:
         return data["full_name"]
 
 
-def load_email_template(body_text: str) -> str:
-    template_path = os.path.join("newsletter", "html", "template.html")
-    with open(template_path, "r", encoding="utf-8") as f:
+def load_email_template(path, body_text: str) -> str:
+    with open(path, "r", encoding="utf-8") as f:
         template = f.read()
     return template.replace("{{ body }}", body_text)
 
@@ -44,7 +43,39 @@ class EmailSender:
         self.sender_email = Settings.smtp_sender
 
 
-    async def send_email(self, recipient: str) -> bool:
+    async def send_verification_email(self, recipient: str, code: str) -> bool:
+        subject = "Email Verification"
+        body = "http://user_management_service/user/verify_email?code=" + code
+
+        msg = MIMEMultipart("related")
+        msg['From'] = self.sender_email
+        msg['To'] = recipient
+        msg['Subject'] = subject
+
+        template_path = os.path.join("newsletter", "html", "confirmemail.html")
+        html = load_email_template(template_path, body)
+        msg_text = MIMEText(html, "html")
+
+        msg_alternative = MIMEMultipart("alternative")
+        msg_alternative.attach(msg_text)
+        msg.attach(msg_alternative)
+
+        try:
+            async with aiosmtplib.SMTP(
+                hostname=self.smtp_server,
+                port=self.smtp_port
+            ) as server:
+                await server.login(self.smtp_username, self.smtp_password)
+                await server.send_message(msg)
+
+            logger.info(f"Verification email sent to {recipient}")
+            return True
+        except Exception as e:
+            logger.error(f"Failed to send verification email to {recipient}: {str(e)}")
+            return False
+
+
+    async def send_daily_email(self, recipient: str) -> bool:
         user_full_name = await get_user_full_name(recipient)
 
         subject = "Daily Newsletter"
@@ -56,7 +87,8 @@ class EmailSender:
         msg['To'] = recipient
         msg['Subject'] = subject
 
-        html = load_email_template(body)
+        template_path = os.path.join("newsletter", "html", "template.html")
+        html = load_email_template(template_path, body)
         msg_text = MIMEText(html, "html")
 
         msg_alternative = MIMEMultipart("alternative")

@@ -27,7 +27,7 @@ async def send_bulk_emails(app):
 
         emails_sent = 0
         for email in emails:
-            if await email_sender.send_email(email):
+            if await email_sender.send_daily_email(email):
                 emails_sent += 1
             else:
                 logger.warning(f"Skipped/failed sending email to {email}")
