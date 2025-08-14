@@ -5,6 +5,7 @@ from aiogram.fsm.context import FSMContext
 
 from states.auth_states import AuthStates
 from services.register_by_telegram import post_user
+from services.send_verification_email import send_verification_code
 
 
 router = Router()
@@ -31,7 +32,9 @@ async def handle_account_confirmation(message: types.Message, state: FSMContext)
 @router.message(AuthStates.waiting_for_email)
 async def handle_email(message: types.Message, state: FSMContext):
     email = message.text
-    await message.answer(f"Ваш email: {email}. Скоро мы добавим возможность отправки кода подтверждения на почту.")
+    telegram_id = str(message.from_user.id) 
+    data = await send_verification_code(email, telegram_id)
+    await message.answer(data)
 
 
 @router.message(AuthStates.waiting_for_username)

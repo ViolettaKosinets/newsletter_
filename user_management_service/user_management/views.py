@@ -1,3 +1,4 @@
+import uuid
 import os
 from rest_framework import generics, status
 from rest_framework.response import Response
@@ -136,14 +137,23 @@ class UserChangePasswordView(APIView):
 
 
 class RequestEmailVerificationView(generics.GenericAPIView):
+    permission_classes = [HasInternalServiceToken]
     serializer_class = UserEmailSerializer
 
     def post(self, request):
-        email = request.data['email']
+        serializer = self.serializer_class(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+
+        email = serializer.validated_data['email']
         user = User.objects.get(email=email)
 
         user.email_verification_code = uuid.uuid4()
         user.save()
         
         # В ответ отправляем данные в mailer_service
-        return Response({"user_id": user.id, "email": user.email, "verification_code": str(user.email_verification_code)})
+        return Response({
+            "user_id": user.id, 
+            "email": user.email, 
+            "verification_code": str(user.email_verification_code)
+        }, status=status.HTTP_200_OK)

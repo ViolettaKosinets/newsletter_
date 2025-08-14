@@ -19,20 +19,6 @@ class UserCreateByEmailSerializer(serializers.ModelSerializer):
         }
 
 
-    def validate_email(self, value):
-        """Проверка формата и уникальности email"""
-        if User.objects.filter(email=value).exists():
-            raise serializers.ValidationError("Email already registered.")
-        return value
-
-
-    def validate_username(self, value):
-        """Проверка уникальности username"""
-        if User.objects.filter(username=value).exists():
-            raise serializers.ValidationError("Username already taken.")
-        return value
-
-
     def validate(self, attrs):
         if attrs['password'] != attrs['password2']:
             raise serializers.ValidationError({"password": "Password fields didn't match."})
@@ -56,20 +42,6 @@ class UserCreateByTelegramSerializer(serializers.ModelSerializer):
             'is_tg_available': {'read_only': True}
         }
 
-    
-    def validate_username(self, attrs):
-        """Проверка уникальности username"""
-        if User.objects.filter(username=attrs['username']).exists():
-            raise serializers.ValidationError({"username": "Username already taken."})
-        return attrs
-        
-    
-    def validate_telegram_id(self, attrs):
-        """Проверка уникальности Telegram ID"""
-        if User.objects.filter(telegram_id=attrs['telegram_id']).exists():
-            raise serializers.ValidationError({"telegram_id": "Telegram ID already linked to another account."})
-        return attrs
-
 
     def create(self, validated_data):
         user = User(**validated_data, is_active_tg=True, is_tg_available=True)
@@ -83,6 +55,7 @@ class UserEmailSerializer(serializers.ModelSerializer):
         model = User
         fields = ['email']
         extra_kwargs = {"email": {"validators": []}}
+
         
 
 class UserFullNameSerializer(serializers.ModelSerializer):
@@ -92,6 +65,7 @@ class UserFullNameSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = ['email', 'full_name']
+
 
 
 class UserInfoSerializer(serializers.ModelSerializer):
@@ -104,6 +78,7 @@ class UserUpdateSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = ['username', 'first_name', 'last_name']
+
 
 class UserSubscriptionSerializer(serializers.ModelSerializer):
     class Meta:

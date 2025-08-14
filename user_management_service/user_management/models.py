@@ -1,4 +1,3 @@
-import uuid
 from django.contrib.auth.models import AbstractUser
 from django.db import models
 from django.core.validators import EmailValidator
@@ -26,7 +25,6 @@ class User(AbstractUser):
         validators=[EmailValidator()],
     )
     email_verification_code = models.UUIDField(
-        default=uuid.uuid4,
         blank=True,
         null=True,
         unique=True

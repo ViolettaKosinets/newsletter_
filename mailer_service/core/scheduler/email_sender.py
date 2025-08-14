@@ -43,9 +43,9 @@ class EmailSender:
         self.sender_email = Settings.smtp_sender
 
 
-    async def send_verification_email(self, recipient: str, code: str) -> bool:
+    async def send_verification_email(self, recipient: str, code: str, telegram_id: str) -> bool:
         subject = "Email Verification"
-        body = "http://user_management_service/user/verify_email?code=" + code
+        body = f"http://user_management_service/user/verify_email?code={code}&telegram_id={telegram_id}"
 
         msg = MIMEMultipart("related")
         msg['From'] = self.sender_email

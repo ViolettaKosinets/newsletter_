@@ -46,4 +46,5 @@ urlpatterns = [
     path('api/user/update', UserUpdateView.as_view(), name='user_update'),
     path('api/user/is_subscribed', UserIsSubscribedView.as_view(), name='is_subscribed'),
     path('api/user/subscription/toggle', SubscriptionToggleView.as_view(), name='subscription_toggle'),
+    path('api/user/verification_code', RequestEmailVerificationView.as_view(), name='create_verification_code'),
 ]
