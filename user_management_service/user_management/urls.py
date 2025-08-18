@@ -28,7 +28,8 @@ from .views import (
     UserUpdateView, 
     UserIsSubscribedView, 
     SubscriptionToggleView, 
-    RequestEmailVerificationView
+    RequestEmailVerificationView,
+    VerifyEmailAndSetTelegramView
 )
 
 
@@ -47,4 +48,5 @@ urlpatterns = [
     path('api/user/is_subscribed', UserIsSubscribedView.as_view(), name='is_subscribed'),
     path('api/user/subscription/toggle', SubscriptionToggleView.as_view(), name='subscription_toggle'),
     path('api/user/verification_code', RequestEmailVerificationView.as_view(), name='create_verification_code'),
+    path('user/verify_email', VerifyEmailAndSetTelegramView.as_view(), name='verify_email_and_set_telegram')
 ]

@@ -123,6 +123,35 @@ class UserChangePasswordSerializer(serializers.ModelSerializer):
         return instance
     
 
+class VeryfyEmailAndSetTelegramSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = User
+        fields = ['email_verification_code', 'telegram_id', 'is_active_tg', 'is_tg_available']
+        extra_kwargs = {
+            'email_verification_code': {'validators': []},
+            'is_active_tg': {'read_only': True},
+            'is_tg_available': {'read_only': True}
+        }
+
+
+    def validate(self, attrs):
+        try:
+            user = User.objects.get(email_verification_code=attrs['email_verification_code'])
+            self.instance = user
+        except User.DoesNotExist:
+            raise serializers.ValidationError("Пользователь с таким кодом верификации не найден.")
+        return attrs
+
+
+    def update(self, instance, validated_data):
+        instance.telegram_id = validated_data['telegram_id']
+        instance.is_active_tg = True
+        instance.is_tg_available = True
+        instance.email_verification_code = None
+        instance.save()
+        return instance
+    
+
 class UserPublicSerializer(serializers.ModelSerializer):
     full_name = serializers.SerializerMethodField()
 

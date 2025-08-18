@@ -4,7 +4,6 @@ from rest_framework import generics, status
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
-from drf_spectacular.utils import extend_schema
 from .serializers import (
     UserCreateByEmailSerializer, 
     UserCreateByTelegramSerializer,  
@@ -13,7 +12,8 @@ from .serializers import (
     UserInfoSerializer, 
     UserUpdateSerializer, 
     UserSubscriptionSerializer,
-    UserChangePasswordSerializer
+    UserChangePasswordSerializer,
+    VeryfyEmailAndSetTelegramSerializer
 )
 from .models import User
 from .permission import HasInternalServiceToken
@@ -157,3 +157,13 @@ class RequestEmailVerificationView(generics.GenericAPIView):
             "email": user.email, 
             "verification_code": str(user.email_verification_code)
         }, status=status.HTTP_200_OK)
+
+
+class VerifyEmailAndSetTelegramView(generics.GenericAPIView):
+    serializer_class = VeryfyEmailAndSetTelegramSerializer
+
+    def get(self, request):
+        serializer = self.get_serializer(data=request.query_params)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response({"message": "Email verified and Telegram ID set successfully."}, status=status.HTTP_200_OK)
