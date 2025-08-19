@@ -4,7 +4,7 @@ from datetime import datetime
 
 class ExecuteLogBase(BaseModel):
     id: int
-    execute_time: datetime
+    execute_at: datetime
     updated_at: datetime
     emails_sent: int
 

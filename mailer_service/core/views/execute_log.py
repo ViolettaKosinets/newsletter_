@@ -31,7 +31,7 @@ async def update_execute_log(log_id: int, log_data: ExecuteLogUpdate, db: AsyncS
     result = await db.execute(
         update(ExecuteLog)
         .where(ExecuteLog.id == log_id)
-        .values(emails_sent=log_data.emails_sent, updated_at=datetime.now())
+        .values(emails_sent=log_data.emails_sent, update_at=datetime.now())
     )
     await db.commit()
     if not result.rowcount:

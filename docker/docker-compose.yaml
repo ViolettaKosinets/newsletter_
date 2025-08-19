@@ -9,6 +9,12 @@ services:
       - ./init_scripts/multiple_databases.sh:/docker-entrypoint-initdb.d/multiple_databases.sh
     ports:
       - "5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER}"]
+      interval: 5s
+      retries: 5
+      start_period: 5s
+      timeout: 5s
 
   redis:
     image: redis:6-alpine
@@ -18,16 +24,27 @@ services:
     volumes:
       - redis_data:/data
       - ./redis/redis.conf:/usr/local/etc/redis/redis.conf
-    command: 
-      - sh
-      - -c
-      - "redis-server /usr/local/etc/redis/redis.conf --requirepass $${REDIS_PASSWORD}"
+    command: >
+      sh -c "redis-server /usr/local/etc/redis/redis.conf --requirepass $${REDIS_PASSWORD}"
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a $${REDIS_PASSWORD} ping || exit 1"]
+      interval: 5s
+      retries: 5
+      start_period: 5s
+      timeout: 5s
+
 
   zookeeper:
     image: bitnami/zookeeper:3.8
     env_file: ../.env
     ports:
       - "2182:2181"
+    healthcheck:
+      test: ["CMD", "zkServer.sh", "status"]
+      interval: 5s
+      retries: 5
+      start_period: 5s
+      timeout: 5s
 
   kafka:
     image: bitnami/kafka:3.4
@@ -36,6 +53,12 @@ services:
       - zookeeper
     ports:
       - "9093:9092"
+    healthcheck:
+      test: ["CMD-SHELL", "kafka-topics.sh --bootstrap-server localhost:9092 --list > /dev/null 2>&1 || exit 1"]
+      interval: 10s
+      retries: 10
+      start_period: 10s
+      timeout: 5s
 
   user_management:
     build:
@@ -43,8 +66,12 @@ services:
       dockerfile: ../docker/images/user_management.Dockerfile
     env_file: ../user_management_service/.env
     depends_on:
-      - postgres
-      - redis
+      kafka:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_started
     ports:
       - "8001:8000"
     volumes:
@@ -59,8 +86,10 @@ services:
       dockerfile: ../docker/images/mailer.Dockerfile
     env_file: ../mailer_service/.env
     depends_on:
-      - kafka
-      - redis
+      kafka:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
     ports:
       - "8002:8000"
 
@@ -71,6 +100,11 @@ services:
       context: ../telegram_bot_service
       dockerfile: ../docker/images/telegram_bot.Dockerfile
     env_file: ../telegram_bot_service/.env
+    depends_on:
+      kafka:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
     restart: unless-stopped
 
 volumes:

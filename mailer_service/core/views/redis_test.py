@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Request
-from core.redis.redis_utils import REDIS_KEY
+from core.config import settings
 
 router = APIRouter()
 
@@ -11,5 +11,5 @@ async def health_check():
 @router.get("/subscribed")
 async def get_subscribed(request: Request):
     """Получение списка подписанных email (для тестирования)"""
-    emails = await request.app.redis.smembers(REDIS_KEY)
+    emails = await request.app.state.redis.smembers(settings.redis_key)
     return {"subscribed_emails": sorted(emails)}

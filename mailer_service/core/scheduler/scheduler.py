@@ -14,32 +14,35 @@ async def send_bulk_emails(app):
     """Отправляем письма всем получателям из Redis"""
     logger.info("Starting daily email job")
 
-    session_generator = get_db()
-    session = await session_generator.__anext__()
-
     try:
-        emails = await get_subscribed_emails(app.redis)
+        emails = await get_subscribed_emails(app.state.redis)
         if not emails:
             logger.info("No subscribed emails found")
             return
         
         email_sender = EmailSender()
-
         emails_sent = 0
+        
         for email in emails:
             if await email_sender.send_daily_email(email):
                 emails_sent += 1
             else:
                 logger.warning(f"Skipped/failed sending email to {email}")
-    
-        log = ExecuteLog(
-            emails_sent=emails_sent,
-            execute_time=datetime.now(),
-            updated_at=datetime.now()
-        )
-        session.add(log)
-        await session.commit()
+
+        moscow = timezone('Europe/Moscow')
+        now_naive = datetime.now(moscow).replace(tzinfo=None)
+        async for session in get_db():
+            log = ExecuteLog(
+                emails_sent=emails_sent,
+                execute_at=now_naive,
+                update_at=now_naive
+            )
+            session.add(log)
+            await session.commit()
+            break
+
         logger.info(f"Logged execution: {emails_sent} emails sent")
+
     except Exception as e:
         logger.error(f"Critical error in email job: {str(e)}")
         raise
@@ -48,10 +51,11 @@ async def send_bulk_emails(app):
 def init_scheduler(app):
     """Инициализируем и запускаем планировщик"""
     scheduler = AsyncIOScheduler()
+    scheduler.configure(timezone=timezone('Europe/Moscow'))
 
     scheduler.add_job(
         send_bulk_emails,
-        trigger=CronTrigger(hour=14, minute=54, timezone=timezone('Europe/Moscow')),
+        trigger=CronTrigger(hour=14, minute=54),
         args=[app],
         name="daily_email_job"
     )
