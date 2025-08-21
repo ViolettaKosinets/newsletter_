@@ -7,4 +7,4 @@ router = Router()
 
 @router.message(CommandStart())
 async def start_command(message: types.Message):
-    await message.answer("Welcome to the bot! Use /authorize to start the authorization process.")
+    await message.answer("Добро пожаловать в бот рассылки!!! Для того, чтоб продолжить, нажмите /authorize")

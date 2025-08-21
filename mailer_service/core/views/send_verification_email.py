@@ -11,4 +11,4 @@ async def test_email_job(request: VerificationEmailRequest):
     email_sender = EmailSender()
 
     await email_sender.send_verification_email(request.email, request.verification_code, request.telegram_id)
-    return {"message": f"Email sent to {request.email}"}
+    return {"message": f"Письмо для подверждения было отправлено на почту {request.email}"}

@@ -77,7 +77,7 @@ async def confirm_user_data(message: types.Message, state: FSMContext):
         payload = user_data.get("payload")
         try:
             user_response = await post_user(payload)
-            await message.answer(f"Регистрация успешна! Добро пожаловать, {user_response.get('user').get('username')}!")
+            await message.answer(f"Регистрация успешна! Добро пожаловать, {user_response.get('username')}!")
         except httpx.HTTPStatusError as e:
             await message.answer(f"Ошибка регистрации: {e.response.text}")
         except Exception as e:
