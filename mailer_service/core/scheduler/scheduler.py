@@ -7,7 +7,7 @@ from core.config.log import logger
 from core.redis.redis_utils import get_subscribed_emails
 from core.scheduler.email_sender import EmailSender
 from core.models import ExecuteLog
-from utils.db_session import get_db
+from utils.db_session import async_session
 
 
 async def send_bulk_emails(app):
@@ -23,23 +23,22 @@ async def send_bulk_emails(app):
         email_sender = EmailSender()
         emails_sent = 0
         
+        # переписать потом!!!
         for email in emails:
-            if await email_sender.send_daily_email(email):
+            try:
+                await email_sender.send_daily_email(email)
                 emails_sent += 1
-            else:
-                logger.warning(f"Skipped/failed sending email to {email}")
+            except Exception as e:
+                logger.warning(f"Skipped/failed sending email to {email}: {e}")
 
-        moscow = timezone('Europe/Moscow')
-        now_naive = datetime.now(moscow).replace(tzinfo=None)
-        async for session in get_db():
-            log = ExecuteLog(
-                emails_sent=emails_sent,
-                execute_at=now_naive,
-                update_at=now_naive
-            )
-            session.add(log)
-            await session.commit()
-            break
+        async with async_session() as session:
+            async with session.begin():
+                log = ExecuteLog(
+                    emails_sent=emails_sent,
+                    execute_at=datetime.now(timezone('Europe/Moscow')),
+                    update_at=datetime.now(timezone('Europe/Moscow'))
+                )
+                session.add(log)
 
         logger.info(f"Logged execution: {emails_sent} emails sent")
 

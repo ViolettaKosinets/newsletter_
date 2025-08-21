@@ -111,8 +111,5 @@ class EmailSender:
                 await server.send_message(msg)
 
             logger.info(f"Email sent to {recipient}")
-            return True
         except Exception as e:
             logger.error(f"Failed to send to {recipient}: {str(e)}")
-            return False
-        
