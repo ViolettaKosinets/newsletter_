@@ -1,3 +1,4 @@
+import uuid
 from rest_framework import serializers
 from django.contrib.auth import get_user_model
 from django.db.models import Q
@@ -53,9 +54,26 @@ class UserCreateByTelegramSerializer(serializers.ModelSerializer):
 class UserEmailSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
-        fields = ['email']
-        extra_kwargs = {"email": {"validators": []}}
+        fields = ['email', 'email_verification_code']
+        extra_kwargs = {
+            "email": {"validators": []},
+            "email_verification_code": {"read_only": True}       
+        }
 
+    
+    def validate_email(self, value):
+        try:
+            user = User.objects.get(email=value)
+            self.instance = user
+        except User.DoesNotExist:
+            raise serializers.ValidationError("Пользователь с таким кодом верификации не найден.")
+        return value
+    
+
+    def update(self, instance, validate_data):
+        instance.email_verification_code = uuid.uuid4()
+        instance.save()
+        return instance
         
 
 class UserFullNameSerializer(serializers.ModelSerializer):

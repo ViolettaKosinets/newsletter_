@@ -17,5 +17,8 @@ class Settings:
     kafka_topic = os.getenv("KAFKA_TOPIC")
     kafka_group_id = os.getenv("KAFKA_GROUP_ID")
 
+    internal_token = os.getenv("INTERNAL_TOKEN")
+    base_url = os.getenv("USER_SERVICE_URL")
+
 
 settings = Settings()

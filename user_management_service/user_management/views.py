@@ -1,4 +1,3 @@
-import uuid
 import os
 from rest_framework import generics, status
 from rest_framework.response import Response
@@ -117,7 +116,7 @@ class SubscriptionToggleView(APIView):
             value_serializer=lambda v: json.dumps(v).encode('utf-8')
         )
         producer.send(os.getenv('KAFKA_TOPIC'), message)
-        producer.close()
+        producer.close(ф )
 
         return Response({
             "message": "Subscription status toggled successfully",
@@ -136,27 +135,15 @@ class UserChangePasswordView(APIView):
         return Response({"message": "Password changed successfully"}, status=status.HTTP_200_OK)
 
 
-class RequestEmailVerificationView(generics.GenericAPIView):
+class RequestEmailVerificationView(APIView):
     permission_classes = [HasInternalServiceToken]
     serializer_class = UserEmailSerializer
 
-    def post(self, request):
+    def patch(self, request):
         serializer = self.serializer_class(data=request.data)
         serializer.is_valid(raise_exception=True)
-
-
-        email = serializer.validated_data['email']
-        user = User.objects.get(email=email)
-
-        user.email_verification_code = uuid.uuid4()
-        user.save()
-        
-        # В ответ отправляем данные в mailer_service
-        return Response({
-            "user_id": user.id, 
-            "email": user.email, 
-            "verification_code": str(user.email_verification_code)
-        }, status=status.HTTP_200_OK)
+        obj = serializer.save()
+        return Response({"message": self.serializer_class(obj).data}, status=status.HTTP_200_OK)
 
 
 class VerifyEmailAndSetTelegramView(generics.GenericAPIView):

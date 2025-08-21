@@ -22,6 +22,7 @@ async def send_bulk_emails(app):
         
         email_sender = EmailSender()
         emails_sent = 0
+        email_unsent = []
         
         # переписать потом!!!
         for email in emails:
@@ -29,7 +30,7 @@ async def send_bulk_emails(app):
                 await email_sender.send_daily_email(email)
                 emails_sent += 1
             except Exception as e:
-                logger.warning(f"Skipped/failed sending email to {email}: {e}")
+                email_unsent.append(email)
 
         async with async_session() as session:
             async with session.begin():
@@ -41,6 +42,7 @@ async def send_bulk_emails(app):
                 session.add(log)
 
         logger.info(f"Logged execution: {emails_sent} emails sent")
+        logger.info(f"Emails unsent: {email_unsent}")
 
     except Exception as e:
         logger.error(f"Critical error in email job: {str(e)}")

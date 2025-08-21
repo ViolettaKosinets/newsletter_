@@ -10,9 +10,12 @@ headers = {"X-Internal-Token": INTERNAL_TOKEN, "Host": "localhost"}
 
 async def send_verification_code(email: str, telegram_id: str) -> str:
     async with httpx.AsyncClient() as client:
-        user_response = await client.post(user_url, json={'email': email}, headers=headers)
-        user_response.raise_for_status()
-        user_response_data = user_response.json()
+        try:
+            user_response = await client.patch(user_url, json={'email': email}, headers=headers)
+            user_response.raise_for_status()
+            user_response_data = user_response.json()
+        except httpx.HTTPStatusError as e:
+            return f"Ошибка при создании верификационного кода: {e.response.text}. Повторите попытку или зарегистрирутесь через Telegram"
 
         data = {
             "email": user_response_data.get("email"),
