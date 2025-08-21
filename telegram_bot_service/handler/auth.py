@@ -33,8 +33,8 @@ async def handle_account_confirmation(message: types.Message, state: FSMContext)
 async def handle_email(message: types.Message, state: FSMContext):
     email = message.text
     telegram_id = str(message.from_user.id) 
-    data = await send_verification_code(email, telegram_id)
-    await message.answer(data)
+    ans = await send_verification_code(email, telegram_id)
+    await message.answer(ans)
 
 
 @router.message(AuthStates.waiting_for_username)

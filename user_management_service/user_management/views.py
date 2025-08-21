@@ -143,7 +143,7 @@ class RequestEmailVerificationView(APIView):
         serializer = self.serializer_class(data=request.data)
         serializer.is_valid(raise_exception=True)
         obj = serializer.save()
-        return Response({"message": self.serializer_class(obj).data}, status=status.HTTP_200_OK)
+        return Response(self.serializer_class(obj).data , status=status.HTTP_200_OK)
 
 
 class VerifyEmailAndSetTelegramView(generics.GenericAPIView):

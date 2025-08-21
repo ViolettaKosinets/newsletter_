@@ -19,7 +19,7 @@ async def send_verification_code(email: str, telegram_id: str) -> str:
 
         data = {
             "email": user_response_data.get("email"),
-            "verification_code": user_response_data.get("verification_code"),
+            "verification_code": user_response_data.get("email_verification_code"),
             "telegram_id": telegram_id
         }
 
