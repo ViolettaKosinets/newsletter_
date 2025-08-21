@@ -1,5 +1,5 @@
 from fastapi import APIRouter
-from core.schema import VerificationEmailRequest
+from mailer_service.core.serializers.schema import VerificationEmailRequest
 from core.scheduler.email_sender import EmailSender
 
 

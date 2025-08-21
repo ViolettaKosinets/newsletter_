@@ -52,7 +52,7 @@ class EmailSender:
         msg['To'] = recipient
         msg['Subject'] = subject
 
-        template_path = os.path.join("newsletter", "html", "confirmemail.html")
+        template_path = os.path.join("mail_format", "html", "confirmemail.html")
         html = load_email_template(template_path, body)
         msg_text = MIMEText(html, "html")
 
@@ -87,7 +87,7 @@ class EmailSender:
         msg['To'] = recipient
         msg['Subject'] = subject
 
-        template_path = os.path.join("newsletter", "html", "template.html")
+        template_path = os.path.join("mail_format", "html", "template.html")
         html = load_email_template(template_path, body)
         msg_text = MIMEText(html, "html")
 
@@ -95,7 +95,7 @@ class EmailSender:
         msg_alternative.attach(msg_text)
         msg.attach(msg_alternative)
 
-        img_path = os.path.join("newsletter", "img", "to_sent.jpg")
+        img_path = os.path.join("mail_format", "img", "to_sent.jpg")
         with open(img_path, "rb") as img_file:
             img = MIMEImage(img_file.read())
             img.add_header('Content-ID', '<inline_image>')
